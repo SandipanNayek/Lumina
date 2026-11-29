@@ -41,8 +41,8 @@ export const login = async (req, res) => {
 
         res.cookie("session", sessionId, {
             httpOnly: true,
-            secure: false,
-            sameSite: "strict",
+            secure: Boolean(process.env.RENDER || process.env.FRONTEND_URL?.startsWith("https")),
+            sameSite: (process.env.RENDER || process.env.FRONTEND_URL?.startsWith("https")) ? "none" : "strict",
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
 
@@ -59,7 +59,7 @@ export const logOut = async (req, res) => {
         const sessionId = req.cookies?.session
         await redis.del(`session-${sessionId}`)
 
-        res.clearCookie("session")
+        res.clearCookie("session", { httpOnly: true, secure: Boolean(process.env.RENDER || process.env.FRONTEND_URL?.startsWith("https")), sameSite: (process.env.RENDER || process.env.FRONTEND_URL?.startsWith("https")) ? "none" : "strict" })
         return res.status(200).json({ message: "logout successfully" })
     } catch (error) {
         return res.status(500).json({ message: `logout error ${error}` })
