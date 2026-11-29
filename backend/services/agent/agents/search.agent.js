@@ -13,6 +13,39 @@ const BLOCKED_IMAGE_PATTERNS = [
   /1x1|pixel|spacer|blank/i,
 ];
 
+const SAME_DAY_REGEX =
+  /\b(today|live|now|score|scores|breaking|weather|tonight|yesterday)\b/i;
+
+const LIVE_TOPIC_REGEX =
+  /\b(latest|current|recent|news|headlines|update|updates|match|ipl|cricket|football|fifa|nba|f1|tennis|ufc|olympics|election|politics|war|market|stock|nifty|sensex|bitcoin|crypto|gold|launch|release|ai|tech|apple|google|openai|nvidia|meta|microsoft|who won|result|results|happening)\b/i;
+
+const enrichLiveQuery = (prompt = "") => {
+  const clean = prompt.trim();
+  if (!clean || /\b20\d{2}\b/.test(clean)) return clean;
+
+  const now = new Date();
+  if (SAME_DAY_REGEX.test(clean)) {
+    const fullDateIST = now.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    return `${clean} ${fullDateIST}`;
+  }
+
+  if (LIVE_TOPIC_REGEX.test(clean)) {
+    const monthYearIST = now.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      month: "long",
+      year: "numeric",
+    });
+    return `${clean} ${monthYearIST} latest news`;
+  }
+
+  return clean;
+};
+
 const filterReachableImages = async (urls) => {
   const checks = await Promise.allSettled(
     urls.map(async (url) => {
@@ -35,9 +68,11 @@ const filterReachableImages = async (urls) => {
 
 export const searchAgent = async (state) => {
   try {
-    await checkAgentLimit(state.userId , "search")
+    await checkAgentLimit(state.userId, "search");
+
+    const enrichedQuery = enrichLiveQuery(state.prompt);
     const raw = await searchTool.invoke({
-      query: state.prompt,
+      query: enrichedQuery,
     });
 
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -51,7 +86,8 @@ export const searchAgent = async (state) => {
     const compactResults = rawResults.slice(0, 4).map((item) => ({
       title: item.title || "",
       url: item.url || "",
-      content: (item.content || "").slice(0, 350),
+      publishedDate: item.published_date || item.publishedDate || item.date || "",
+      content: (item.content || item.snippet || "").slice(0, 350),
     }));
 
     const rawImages = Array.isArray(parsed?.images) ? parsed.images : [];
@@ -70,7 +106,7 @@ export const searchAgent = async (state) => {
     ].slice(0, 10);
 
     const verifiedImages = (await filterReachableImages(candidateUrls)).slice(0, 6);
-    await deductCredits(state.userId , "search")
+    await deductCredits(state.userId, "search");
 
     return {
       ...state,
