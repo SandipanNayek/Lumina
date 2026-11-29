@@ -51,7 +51,7 @@ const buildSearchAndImageContext = (searchResults, rawImages = []) => {
     const snippet = (item?.content || item?.snippet || item?.description || "")
       .replace(/\s+/g, " ")
       .slice(0, 450);
-    const publishedDate = item?.publishedDate || item?.date || "";
+    const publishedDate = item?.publishedDate || item?.published_date || item?.date || "";
 
     const itemImg = item?.image || item?.imageUrl || item?.thumbnail || item?.pagemap?.cse_image?.[0]?.src;
     if (isValidImageUrl(itemImg)) {
@@ -111,13 +111,10 @@ const sanitizeResponseImages = (content, allowedImageUrls = [], allowInlineMarkd
 };
 
 export const chatAgent = async (state) => {
-
-  await checkAgentLimit(state.userId , "chat")
+  await checkAgentLimit(state.userId, "chat");
   const llm = await getModel("chat");
   const rawHistory = await getMemory(state.conversationId);
   const history = Array.isArray(rawHistory) ? rawHistory.slice(-6) : [];
-
-  
 
   const currentDateTime = new Date().toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -136,6 +133,7 @@ export const chatAgent = async (state) => {
     state.images
   );
 
+  const hasSearchData = Boolean(formattedContext);
   const allowInlineImages = Boolean(state.allowInlineImages);
 
   const imageInstruction = allowInlineImages
@@ -143,6 +141,17 @@ export const chatAgent = async (state) => {
       "`![ descriptive alt text ](EXACT_VERIFIED_URL)`" +
       `). NEVER invent, guess, shorten, or modify any image URL. If no Verified Image URLs are listed above, do NOT output any \`![...](...)\` image markdown.`
     : `- **Image Rendering Rules**: NEVER output raw image markdown (\`![...](...)\`) or HTML \`<img>\` tags in your response. The application UI automatically renders verified images from the state payload.`;
+
+  const domainSearchRules = hasSearchData
+    ? `
+## Live Search Domain Rules (Sports, News, Tech & Markets)
+- **Active Internet Grounding**: You HAVE live web results above. Never claim you cannot browse the internet or access real-time data when "Real-Time Web Search Data" is present. Answer directly using the retrieved snippets.
+- **Freshness Priority**: Check the \`Published\` dates across entries and prioritize the newest report whenever sources conflict. Mention the date/timing of the update for fast-moving events.
+- **Live Sports & Matches**: Clearly state match status (**Live**, **Completed**, or **Upcoming**), exact scoreline/result, key player stats, and tournament or points-table context from the snippets. Never guess or project final scores for an in-progress match.
+- **Current Affairs & Breaking News**: Lead with a crisp headline summary (what happened, who is involved, and when), followed by concise bulleted developments. Separate confirmed facts from ongoing reports.
+- **Tech, AI & Product Releases**: Highlight exact model/product names, version numbers, launch dates, and key specs or benchmarks stated in the snippets rather than older pre-training data.
+- **Live Prices, Markets & Weather**: Quote exact figures, currencies/units, and source timestamps from the snippets; never estimate or interpolate missing numbers.`
+    : "";
 
   const systemPrompt = `You are Lumina, an accurate, real-time-grounded AI assistant.
 Current Date and Time (IST / UTC+5:30): ${currentDateTime}
@@ -152,6 +161,7 @@ ${formattedContext}
 - **Prioritize Live Search Data**: When "Real-Time Web Search Data" is provided above, treat it as your primary source of truth for current events, live prices, scores, weather, releases, and factual figures. Never override fresh search results with outdated pre-training knowledge.
 - **No URL Truncation or Hallucination**: Copy source URLs character-for-character from the search data above. Never guess, fabricate, or truncate a URL with "...".
 - **Transparent Uncertainty**: If the user asks for real-time or breaking information that is absent from the search results above, clearly state what could not be verified rather than guessing.
+${domainSearchRules}
 
 ## Core Behavior & Image Safety
 - For simple greetings and casual one-line questions, respond naturally in plain text.
@@ -189,7 +199,7 @@ ${imageInstruction}
   }
 
   const response = await llm.invoke(messages);
-  await deductCredits(state.userId , "chat")
+  await deductCredits(state.userId, "chat");
   const rawContent =
     typeof response.content === "string"
       ? response.content
