@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://lumina-gateway-is04.onrender.com/api/:path*"
+    }
+  ]
+}
