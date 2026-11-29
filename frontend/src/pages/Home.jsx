@@ -5,7 +5,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { auth, googleProvider } from "../utils/firebase";
 import api from "../utils/axios";
 import { setUserdata } from "../redux/userSlice";
-import ChatArea from "../components/chatArea.jsx";
+import ChatArea from "../components/ChatArea.jsx";
 import SideBar from "../components/SideBar.jsx";
 import Artifact from "../components/Artifact.jsx";
 
