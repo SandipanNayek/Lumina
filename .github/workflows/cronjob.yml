@@ -1,0 +1,20 @@
+name: Keep Render Services Awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping all Lumina services
+        run: |
+          (curl -fsS -m 60 https://lumina-gateway-is04.onrender.com/ > /dev/null || true) &
+          (curl -fsS -m 60 https://lumina-auth-998t.onrender.com/ > /dev/null || true) &
+          (curl -fsS -m 60 https://lumina-chat-sf7e.onrender.com/ > /dev/null || true) &
+          (curl -fsS -m 60 https://lumina-agent-rtxu.onrender.com/ > /dev/null || true) &
+          (curl -fsS -m 60 https://lumina-billing.onrender.com/ > /dev/null || true) &
+          wait
+          echo "All services pinged"
