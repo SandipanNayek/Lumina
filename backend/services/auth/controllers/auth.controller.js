@@ -30,10 +30,10 @@ export const login = async (req, res) => {
             name: user.name,
             email: user.email,
             avatar: user.avatar,
-            // plan: user.plan,
-            // credits: user.credits,
-            // totalCredits: user.totalCredits,
-            // planExpiresAt: user.planExpiresAt
+            plan: user.plan,
+            credits: user.credits,
+            totalCredits: user.totalCredits,
+            planExpiresAt: user.planExpiresAt
         }), "EX", 7 * 24 * 60 * 60)
 
 
@@ -58,6 +58,7 @@ export const logOut = async (req, res) => {
     try {
         const sessionId = req.cookies?.session
         await redis.del(`session-${sessionId}`)
+        
 
         res.clearCookie("session", { httpOnly: true, secure: Boolean(process.env.RENDER || process.env.FRONTEND_URL?.startsWith("https")), sameSite: (process.env.RENDER || process.env.FRONTEND_URL?.startsWith("https")) ? "none" : "strict" })
         return res.status(200).json({ message: "logout successfully" })
