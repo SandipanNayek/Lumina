@@ -6,7 +6,7 @@ const Limits = {
   pdf: 5,
   ppt: 5,
   image: 5,
-  search: 5,
+  search: 10,
 }
 
 export const checkAgentLimit = async (userId, agent) => {
