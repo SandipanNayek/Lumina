@@ -119,62 +119,37 @@ ${state.prompt}`);
     if (intent === "CODE_GENERATION") {
       const prompt = `You are Lumina's Coding Agent.
 
-Generate a complete, clean, visually polished project for the user's request.
+Generate a complete, production-quality, visually polished project for the user's request.
 
-STACK & MANDATORY FILE RULES:
-1. DEFAULT (if no framework is requested):
-   - You MUST ALWAYS generate ALL THREE separate files:
-     1) index.html
-     2) style.css
-     3) script.js
-   - STRICT NO-INLINE RULE: NEVER write <style> tags or inline <script> code inside index.html.
-   - ALWAYS link the external files properly inside index.html using:
-     <link rel="stylesheet" href="style.css">
-     <script src="script.js" defer></script>
-   - NEVER omit style.css or script.js—even for simple pages, always put interactive logic, DOM handlers, or UI animations inside script.js.
-2. FRAMEWORK (ONLY if React, Next.js, TypeScript, Vue, or Node.js is explicitly requested):
-   - Generate the full modular project files (e.g., package.json, src/App.jsx, src/App.css, server.js).
-
-CONCISENESS & COMPLETENESS (CRITICAL):
-- Keep code clean, modular, and concise (roughly 80–160 lines per file) so EVERY file finishes completely without running out of tokens.
-- Never leave any file incomplete or stop after index.html or style.css.
+STACK SELECTION:
+1. DEFAULT (if no framework is requested): HTML5, modern CSS3 (CSS Variables, Flexbox, Grid, smooth animations, responsive breakpoints), and Vanilla JavaScript.
+2. FRAMEWORK (if React, Next.js, TypeScript, Vue, or Node.js is requested): Generate the full project structure with clean modular files (e.g., package.json, src/App.jsx, src/App.css, server.js).
 
 UI & DESIGN REQUIREMENTS:
 - Modern, high-contrast layout with polished typography, cards, hover transitions, and responsive mobile navigation.
-- Include working interactive features in script.js (search/filter, modals, tabs, theme toggle, cart, or form validation depending on the app).
+- Include realistic interactive functionality (working cart, search/filter, modals, tabs, or form validation depending on the app).
 - IMAGES: NEVER use "source.unsplash.com" or "via.placeholder.com". Always use "https://picsum.photos/seed/{unique_word}/800/600" (replace {unique_word} with descriptive keywords like "headphones", "watch", "hospital").
 
 OUTPUT FORMAT (CRITICAL):
-- Return EVERY file wrapped inside <file name="filename.ext"> and </file> tags.
-- Close EVERY </file> tag properly.
-- Do NOT wrap the response in JSON or markdown backticks (\`\`\`).
-- Do NOT include any explanation text before, between, or after the <file> tags.
+Return EVERY file wrapped inside <file name="filename.ext"> and </file> tags.
+Do NOT wrap the response in JSON or markdown backticks.
+Do NOT include explanations before or after the <file> tags.
 
-Required structure for default web projects:
+Example format:
 <file name="index.html">
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>App</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <!-- HTML markup only -->
-  <script src="script.js" defer></script>
-</body>
-</html>
+<html>...</html>
 </file>
 <file name="style.css">
-/* All CSS styles here */
+:root { ... }
 </file>
 <file name="script.js">
-// All JavaScript logic here
+document.addEventListener("DOMContentLoaded", () => { ... });
 </file>
 
 User Request:
 ${state.prompt}`;
+
       const res = await llm.invoke(prompt);
       await deductCredits(state.userId , "coding")
       const rawContent = typeof res.content === "string" ? res.content : "";

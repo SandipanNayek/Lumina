@@ -13,7 +13,7 @@ const getLanguageFromFile = (fileName = "", fallback = "javascript") => {
     tsx: "tsx",
     html: "html",
     css: "css",
-    py: "python",
+    py: "python", 
     cpp: "cpp",
     c: "c",
     java: "java",
