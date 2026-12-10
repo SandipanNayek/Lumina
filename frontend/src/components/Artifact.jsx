@@ -145,7 +145,7 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
       pkgFile && /["'](?:react|react-dom|next)["']\s*:/.test(pkgFile.content || "")
 
     const hasReactSyntax = (content = "") =>
-      /from\s+['"](?:react|next\/|react-router)|require\s*\(\s*['"]react['"]\s*\)|className\s*=|<\/[A-Za-z][^>]*>|\b(?:useState|useEffect|useMemo|useRef|useContext)\s*\(/.test(
+      /from\s+['"](?:react|next\/|react-router)|require\s*\(\s*['"]react['"]\s*\)|className\s*=|\b(?:useState|useEffect|useMemo|useRef|useContext)\s*\(|\bReact(?:DOM)?\./.test(
         content
       )
 
@@ -563,7 +563,7 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
           if (typeof req === "string" && /^(lucide-react|react-icons|@heroicons)/.test(req)) {
             return createIconProxy();
           }
-          if (typeof req === "string" && /\.css$/i.test(req)) {
+          if (typeof req === "string" && /\\.css$/i.test(req)) {
             return cssModuleShim;
           }
 
@@ -576,8 +576,8 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
         };
 
         var source = (fileMap[fileName] || "")
-          .replace(/\bimport\.meta\.env\b/g, '({ DEV: true, PROD: false, MODE: "development" })')
-          .replace(/\bimport\.meta\b/g, '({ env: { DEV: true, PROD: false, MODE: "development" } })');
+          .replace(/\\bimport\\.meta\\.env\\b/g, '({ DEV: true, PROD: false, MODE: "development" })')
+          .replace(/\\bimport\\.meta\\b/g, '({ env: { DEV: true, PROD: false, MODE: "development" } })');
 
         var compiledCode;
         try {
@@ -640,7 +640,7 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
       }
 
       function resolveNextPageFile(routePath) {
-        var clean = (routePath || "/").split("?")[0].split("#")[0].replace(/^\/+|\/+$/g, "");
+        var clean = (routePath || "/").split("?")[0].split("#")[0].replace(/^\\/+|\\/+$/g, "");
         if (!clean) return bundle.entry;
         var exts = [".jsx", ".tsx", ".js", ".ts"];
         var prefixes = ["pages/", "src/pages/", "app/", "src/app/"];
@@ -692,7 +692,7 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
               if (to.indexOf("http://") === 0 || to.indexOf("https://") === 0) return;
               var clean = to.split("?")[0] || "/";
               if (clean.charAt(0) !== "/") clean = "/" + clean;
-              setRoutePath(clean);
+              setPath(clean);
             };
           }, []);
 
@@ -803,7 +803,9 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
     }
 
     let html = htmlFile?.content || ""
-    const styleBlock = cssFiles.map((f) => `<style>\n${f.content}\n</style>`).join("\n")
+    const styleBlock = cssFiles
+      .map((f) => `<style>\n${(f.content || "").replace(/<\/style>/gi, "<\\/style>")}\n</style>`)
+      .join("\n")
     const navGuardScript = `<script>
       document.addEventListener("submit", function(e) {
         e.preventDefault();
@@ -821,18 +823,20 @@ function Artifact({ artifact: propArtifact, isOpen = true, onClose }) {
         }
       });
     </script>`
-    const scriptBlock = jsFiles.map((f) => `<script>\n${f.content}\n</script>`).join("\n")
+    const scriptBlock = jsFiles
+      .map((f) => `<script>\n${(f.content || "").replace(/<\/script>/gi, "<\\/script>")}\n</script>`)
+      .join("\n")
 
     if (!html.trim()) {
       return `<!DOCTYPE html><html><body style="margin:0;background:#0b0e15;color:#94a3b8;font-family:monospace;font-size:14px;padding:16px;-webkit-font-smoothing:antialiased;">Preview is not available for this file type. Switch to the Code tab to view or download.</body></html>`
     }
 
     html = html.includes("</head>")
-      ? html.replace("</head>", `${styleBlock}\n${navGuardScript}\n</head>`)
+      ? html.replace("</head>", () => `${styleBlock}\n${navGuardScript}\n</head>`)
       : `${styleBlock}\n${navGuardScript}\n${html}`
 
     html = html.includes("</body>")
-      ? html.replace("</body>", `${scriptBlock}\n</body>`)
+      ? html.replace("</body>", () => `${scriptBlock}\n</body>`)
       : `${html}\n${scriptBlock}`
 
     return html
