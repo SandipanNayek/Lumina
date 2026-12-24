@@ -1,0 +1,32 @@
+services:
+  redis:
+    image: redis:8
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  automation-api:
+    build: ./automation-service
+    env_file: ./automation-service/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  automation-worker:
+    build: ./automation-service
+    env_file: ./automation-service/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: sh -c "rq worker automation --url $${REDIS_QUEUE_URL} --with-scheduler"
+
+volumes:
+  redis_data:
